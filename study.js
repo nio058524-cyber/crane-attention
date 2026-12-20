@@ -2,18 +2,15 @@
 const select = selector => document.querySelector(selector);
 const periods = ['0–10','10–20','20–30','30–40','40–50','50–60'];
 document.querySelectorAll('.lanes').forEach(lanes=>{
-  for (const label of ['单任务','双任务']) {
-    const lane = document.createElement('div');
-    lane.className = 'lane';
-    lane.textContent = label;
-    periods.forEach((time,i)=>{
-      const segment = document.createElement('span');
-      segment.textContent = i+1;
-      segment.title = time + ' min';
-      lane.append(segment);
-    });
-    lanes.append(lane);
-  }
+  const lane=document.createElement('div');
+  lane.className='lane';
+  periods.forEach((time,i)=>{
+    const segment=document.createElement('span');
+    segment.textContent=i+1;
+    segment.title=time+' min';
+    lane.append(segment);
+  });
+  lanes.append(lane);
 });
 const positions = [[1,13,19,28,42,55],[4,7,23,36,45,52],[6,14,25,31,39,51],
   [2,11,17,37,44,54],[5,9,20,34,49,56],[3,15,22,30,43,57]];
@@ -237,3 +234,25 @@ function respond(){
 pickers.forEach(b=>b.addEventListener('click',()=>reset(b.dataset.track)));
 play.addEventListener('click',begin);report.addEventListener('click',respond);
 reset(track);
+
+const cues=[
+[0,'首次越界','行人双脚中心的地面投影首次进入警戒区，记为 0 秒。事件编号用于匹配三路记录。'],
+[.42,'首次注视','示例中，司机在越界后 420 ms 首次注视行人。该时刻只表明视线落到行人上。'],
+[.86,'按键报告','越界后 860 ms 按键，本次计为命中。此刻的近红外读数不能代表本次判断引起的完整氧合反应。'],
+[1.8,'报告窗口结束','示例中的有效报告窗口至此结束。血流动力学反应仍在发展，近红外分析需要更长的时间范围。'],
+[5.5,'氧合反应示意峰值','图示的氧合反应在越界数秒后达到峰值。实际分析按完整时间序列建模，避免用固定峰值时刻代替个体响应。'],
+[10,'下一事件出现','示例中，下一名行人此时出现。上一事件的响应尚未完全消退，分析时需同时考虑相邻事件的影响。'],
+[15,'回落阶段','示意曲线逐渐回到基线附近。真实记录还包含同期吊运、后续行人事件及全身生理波动。']
+];
+const cueKeys=document.querySelectorAll('[data-cue]');
+function moveCue(s){
+  const entry=cues.filter(c=>c[0]<=s).pop();
+  select('#scrub').value=s;
+  select('#cursorLine').style.left=(s*5)+'%';
+  select('#second').textContent=s.toFixed(2)+' s';
+  select('#milestone').textContent=entry[1];
+  select('#story').textContent=entry[2];
+  cueKeys.forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.cue)===entry[0])));
+}
+cueKeys.forEach(button=>button.addEventListener('click',()=>moveCue(Number(button.dataset.cue))));
+select('#scrub').addEventListener('input',e=>moveCue(Number(e.target.value)));
